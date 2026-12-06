@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ParallaxBreak — 3D-to-2D Spatial Grounding & RLVR Studio</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0b1120; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
+    header { padding: 12px 20px; background: #111827; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; }
+    main { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; padding: 16px; flex: 1; }
+    .panel { background: #111827; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; }
+    #view3d { flex: 1; min-height: 300px; border-radius: 8px; overflow: hidden; }
+    .grid2d { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
+    .cell { aspect-ratio: 1; background: #1e293b; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; }
+    .cell.pillar { background: #475569; }
+    .cell.target { background: #f97316; font-weight: bold; }
+    button { background: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>ParallaxBreak</strong> | Deterministic 3D-to-2D Task Factory</div>
+    <div>
+      <button onclick="evolveScene()">Mutate Parallax & Occlusion</button>
+      <button onclick="exportRLVR()">Export GRPO/RLVR (.JSONL)</button>
+    </div>
+  </header>
+  <main>
+    <div class="panel"><div><strong>3D Digital Twin Viewport</strong> <span id="camInfo"></span></div><div id="view3d"></div></div>
+    <div class="panel"><div><strong>Synchronized 2D CAD Floorplan (Click Cell to Ground)</strong></div><div id="grid2d" class="grid2d"></div><pre id="log" style="font-size:12px;color:#94a3b8;margin-top:12px;"></pre></div>
+  </main>
+  <script>
+    let elev = 35, azim = 40, target = [2, 3], pillars = [[1,2],[2,2],[3,4],[4,1]];
+    const box = document.getElementById('view3d');
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x090d16);
+    const camera = new THREE.PerspectiveCamera(45, box.clientWidth / box.clientHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(box.clientWidth, box.clientHeight);
+    box.appendChild(renderer.domElement);
+    scene.add(new THREE.GridHelper(6, 6, 0x334155, 0x1e293b));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const group = new THREE.Group(); scene.add(group);
+
+    function renderWorld() {
+      group.clear();
+      const tMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+      tMesh.position.set(target[1] - 2.5, 0.35, target[0] - 2.5); group.add(tMesh);
+      pillars.forEach(([r, c]) => {
+        const pMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.8, 0.75), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+        pMesh.position.set(c - 2.5, 0.9, r - 2.5); group.add(pMesh);
+      });
+      const radE = elev * Math.PI / 180, radA = azim * Math.PI / 180, dist = 8.5;
+      camera.position.set(dist * Math.cos(radE) * Math.sin(radA), dist * Math.sin(radE), dist * Math.cos(radE) * Math.cos(radA));
+      camera.lookAt(0, 0.4, 0);
+      document.getElementById('camInfo').textContent = `(Elev: ${elev}°, Azim: ${azim}°, Pillars: ${pillars.length})`;
+      renderer.render(scene, camera);
+      const g2 = document.getElementById('grid2d'); g2.innerHTML = '';
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+        const d = document.createElement('div'); d.className = 'cell';
+        if (r === target[0] && c === target[1]) d.classList.add('target');
+        if (pillars.some(p => p[0] === r && p[1] === c)) d.classList.add('pillar');
+        d.textContent = `${r},${c}`;
+        d.onclick = () => { document.getElementById('log').textContent = JSON.stringify({ ground_truth: target, clicked: [r,c], reward: (r===target[0]&&c===target[1]) ? 1.0 : 0.0 }, null, 2); };
+        g2.appendChild(d);
+      }
+    }
+    function evolveScene() {
+      elev = Math.max(16, elev - 6); azim = (azim + 35) % 360;
+      target = [Math.floor(Math.random()*6), Math.floor(Math.random()*6)];
+      pillars.push([Math.floor(Math.random()*6), Math.floor(Math.random()*6)]);
+      renderWorld();
+    }
+    function exportRLVR() {
+      const data = JSON.stringify({ task: "ParallaxBreak", elev, azim, target, pillars, reward: 1.0 }) + "\n";
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = 'rlvr_grpo_dataset.jsonl'; a.click();
+    }
+    renderWorld();
+  </script>
+</body>
+                                                                                                   </html>
+                                                                                                   

@@ -1,0 +1,18 @@
+# ParallaxBreak — Adversarial 3D-to-2D Visual Task Factory & Self-Healing RLVR Engine
+**Innodata AI Hackathon 2026 | Team Horizon (Leader: Mukesh Kanna J V)**
+
+## Overview
+**ParallaxBreak** is a deterministic 3D-to-2D visual task factory and self-healing Vision-Language Model (VLM) evaluation engine. Instead of relying on diffusion models that hallucinate labels, ParallaxBreak compiles synchronized **3D Digital Twins** and **2D CAD floorplans** from pure mathematical scene graphs, verifies line-of-sight occlusion, evolves camera parallax angles until frontier models break, and exports verified **GRPO/RLVR** post-training rollouts (`reward: 1.0` vs `0.0`).
+
+## Empirical Accuracy Staircase
+| Difficulty Tier | Camera Elevation | Occlusion Pillars | Frontier VLM Accuracy | Human Baseline |
+| :--- | :--- | :--- | :--- | :--- |
+| **Tier 1 (Clean Baseline)** | 44° | 3 | **90.0%** | 100.0% |
+| **Tier 2 (Rotated Perspective)** | 29° | 6 | **50.0%** | 100.0% |
+| **Tier 3 (Grazing Angle + Parallax)** | 19° | 10 | **20.0%** | 98.4% |
+
+## Quickstart
+```bash
+pip install fastapi uvicorn pillow
+python app.py --package
+uvicorn app:app --port 8000
